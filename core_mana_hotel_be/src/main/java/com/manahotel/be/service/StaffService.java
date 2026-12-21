@@ -266,7 +266,11 @@ public class StaffService {
     }
 
     public Staff findUserByPasswordToken(String passwordResetToken) {
-        return jwtService.findStaffByPasswordToken(passwordResetToken).get();
+        return jwtService.findStaffByPasswordToken(passwordResetToken).orElse(null);
+    }
+
+    public void deletePasswordResetToken(String passwordResetToken) {
+        jwtService.deleteToken(passwordResetToken);
     }
 
 

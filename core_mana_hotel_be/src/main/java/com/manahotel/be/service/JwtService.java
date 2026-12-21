@@ -10,6 +10,7 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -22,8 +23,9 @@ public class JwtService {
 
     @Autowired
     private final TokenRepository tokenRepository;
-    private static final String SECRET_KEY = "60a3f06f089e0c4afe33e71941c1a8d80d54219bcb1d5aa85728bbdaff030c85";
-    private static final long JWT_EXPIRATION = 60 * 60 * 24 * 1000; // 1 hour
+    @Value("${jwt.secret}")
+    private String secretKey;
+    private static final long JWT_EXPIRATION = 60 * 60 * 24 * 1000; // 24 hours
 
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
@@ -93,7 +95,7 @@ public class JwtService {
     }
 
     private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
@@ -124,8 +126,16 @@ public class JwtService {
         return "valid";
 
     }
+    public void deleteToken(String theToken) {
+        Token token = tokenRepository.findByToken(theToken);
+        if (token != null) {
+            tokenRepository.delete(token);
+        }
+    }
+
     public Optional<Staff> findStaffByPasswordToken(String passwordResetToken) {
-        return Optional.ofNullable(tokenRepository.findByToken(passwordResetToken).getStaff());
+        Token token = tokenRepository.findByToken(passwordResetToken);
+        return Optional.ofNullable(token == null ? null : token.getStaff());
     }
 
 }

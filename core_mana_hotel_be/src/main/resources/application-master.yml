@@ -1,19 +1,20 @@
 spring:
   jackson:
-      time-zone: Asia/Ho_Chi_Minh
+    time-zone: Asia/Ho_Chi_Minh
   main:
     banner-mode: off
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://manahoteldb.chcfkjpxl2uk.ap-southeast-1.rds.amazonaws.com:3306/MANAHOTEL_DB
-    username: manahoteldb
-    password: manahoteldb_123
+    # All values must come from the environment in production.
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   mail:
     host: smtp.gmail.com
     port: 587
-    username: manahotelsystem@gmail.com
-    password: lqhtuhkkraozjpcc
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
     properties:
       mail:
         smtp:
@@ -21,5 +22,9 @@ spring:
           starttls:
             enable: true
   config:
-    link: http://manahotel.s3-website-ap-southeast-1.amazonaws.com
+    link: ${FRONTEND_URL:http://manahotel.s3-website-ap-southeast-1.amazonaws.com}
     linkQr: https://api.vietqr.io
+
+jwt:
+  # Base64-encoded HMAC key (at least 256 bits).
+  secret: ${JWT_SECRET}

@@ -15,6 +15,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import javax.mail.MessagingException;
@@ -48,18 +50,20 @@ public class AuthenticationController {
                                                        final HttpServletRequest servletRequest)
             throws UnsupportedEncodingException, MessagingException, jakarta.mail.MessagingException {
 
+        // Type 1 sets a new random password and mails it (used when a manager creates a staff account),
+        // so only a signed-in manager may request it.
+        if (passwordRequestUtil.getType() == 1 && !isManager()) {
+            return new ResponseEntity<>("Không có quyền thực hiện", HttpStatus.FORBIDDEN);
+        }
         Optional<Staff> staff = staffService.findByEmail(passwordRequestUtil.getEmail());
-        String passwordResetUrl = "";
-        String passwordResetToken = "";
-        if (staff.isPresent()) {
-            passwordResetToken = UUID.randomUUID().toString();
-            staffService.createPasswordResetTokenForUser(staff.get(), passwordResetToken);
-            passwordResetUrl = service.passwordResetEmailLink(staff.get(), service.applicationUrl(servletRequest), passwordResetToken, passwordRequestUtil);
-        } else {
+        if (staff.isEmpty()) {
             return new ResponseEntity<>("Không tìm thấy email!", HttpStatus.OK);
         }
-        log.info(passwordResetUrl);
-        return new ResponseEntity<String>(passwordResetToken, HttpStatus.OK);
+        String passwordResetToken = UUID.randomUUID().toString();
+        staffService.createPasswordResetTokenForUser(staff.get(), passwordResetToken);
+        service.passwordResetEmailLink(staff.get(), service.applicationUrl(servletRequest), passwordResetToken, passwordRequestUtil);
+        // The token is only ever sent by email: returning it here would let anyone reset any account.
+        return new ResponseEntity<>("Đã gửi email", HttpStatus.OK);
     }
 
 
@@ -72,6 +76,8 @@ public class AuthenticationController {
         }
 
         Staff staff = staffService.findUserByPasswordToken(passwordResetToken);
+        // The reset token is single-use.
+        staffService.deletePasswordResetToken(passwordResetToken);
         if (staff != null) {
             if (passwordResetRequest.getType() == 1) {
                 ResponseDTO responseDTO = staffService.changePassword(staff.getStaffId(), passwordResetRequest.getOldPassword(), passwordResetRequest.getNewPassword());
@@ -85,6 +91,12 @@ public class AuthenticationController {
         }
         return new ResponseEntity<>("Mã thay đổi không hợp lệ", HttpStatus.OK);
 
+    }
+
+    private static boolean isManager() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
     }
 
 

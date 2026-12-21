@@ -48,6 +48,8 @@ public class SecurityConfig {
                 .csrf()
                 .disable()
                 .authorizeRequests()
+                // Registration creates a manager account, so only a manager may call it.
+                .requestMatchers("/auth/register").hasAnyAuthority("ROLE_MANAGER")
                 .requestMatchers(WHITE_LIST_URL)
                 .permitAll()
                 .requestMatchers("/customer/**").hasAnyAuthority("ROLE_MANAGER", "ROLE_RECEPTIONIST")

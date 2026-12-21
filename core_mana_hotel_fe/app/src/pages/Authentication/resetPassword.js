@@ -18,17 +18,21 @@ export async function action({ request }) {
   const emailData = {
     newPassword: password,
   };
-  const token = localStorage.getItem("token");
+  // The token only arrives in the emailed link: /resetPassword?token=...
+  const token = new URL(request.url).searchParams.get("token");
+  if (!token) {
+    return "Mã thay đổi không hợp lệ";
+  }
   const response = await axiosConfig
-    .post("auth/reset-password?token=" + token, emailData)
+    .post("auth/reset-password?token=" + encodeURIComponent(token), emailData)
     .catch((error) => {
       console.error(error);
     });
   if (response) {
-    if (response.data.response !== "Mã thay đổi không hợp lệ") {
+    if (response.data !== "Mã thay đổi không hợp lệ") {
       return redirect("/login");
     } else {
-      return response.data.response;
+      return response.data;
     }
   } else {
     return "Đang có lỗi bên phia máy chủ";

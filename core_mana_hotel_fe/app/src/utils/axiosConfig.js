@@ -1,7 +1,7 @@
 import axios from "axios";
 
-// const BASE_URL = "http://52.77.213.37:8080/";
-const BASE_URL = "http://localhost:8080";
+// Set REACT_APP_API_URL at build time to point at another backend.
+const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:8080";
 
 export const axiosConfig = axios.create({
   baseURL: BASE_URL,

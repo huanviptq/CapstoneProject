@@ -4,12 +4,12 @@ spring:
   main:
     banner-mode: off
   datasource:
-    # MySQL config test
+    # Local MySQL. Override with DB_URL / DB_USERNAME / DB_PASSWORD.
     type: com.zaxxer.hikari.HikariDataSource
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/MANAHOTEL_DB
-    username: root
-    password: 123456
+    url: ${DB_URL:jdbc:mysql://localhost:3306/MANAHOTEL_DB}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
     hikari:
       poolName: Hikari
       auto-commit: true
@@ -21,11 +21,9 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: manahotelsystem@gmail.com
-    password: lqhtuhkkraozjpcc
-    # đổi sang email dưới này nhé
-#    username: manahotelsystem@gmail.com
-#    password: Manahotelsystem123
+    # Never commit the real values: set MAIL_USERNAME and MAIL_PASSWORD (Gmail app password).
+    username: ${MAIL_USERNAME:manahotelsystem@gmail.com}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -33,10 +31,9 @@ spring:
           starttls:
             enable: true
   config:
-    link: http://localhost:3000
+    link: ${FRONTEND_URL:http://localhost:3000}
     linkQr: https://api.vietqr.io
 
-
-
-
-
+jwt:
+  # Base64-encoded HMAC key (at least 256 bits). Dev-only default; set JWT_SECRET outside local dev.
+  secret: ${JWT_SECRET:ZGV2LW9ubHktand0LXNlY3JldC1jaGFuZ2UtbWUtaW4tcHJvZHVjdGlvbi0wMDA=}

@@ -1,6 +1,8 @@
 package com.manahotel.be.config.security;
 
+import com.manahotel.be.model.entity.Token;
 import com.manahotel.be.repository.TokenRepository;
+import io.jsonwebtoken.JwtException;
 import com.manahotel.be.service.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -12,6 +14,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -39,17 +42,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         jwt = authHeader.substring(7);
-        userName = jwtService.extractUsername(jwt);
-        UserDetails userDetails = null;
-        if (userName != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            userDetails = userDetailsService.loadUserByUsername(userName);
-            var isTokenValid = (tokenRepository.findByToken(jwt).getExpirationTime().getTime() - new Date(80,1,1).getTime()) ==0;
-            if (jwtService.isTokenValid(jwt, userDetails) && !isTokenValid) {
-                UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
-                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
+        try {
+            userName = jwtService.extractUsername(jwt);
+            if (userName != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails = userDetailsService.loadUserByUsername(userName);
+                // A token only counts while it is still stored: logout and a new login delete it.
+                Token storedToken = tokenRepository.findByToken(jwt);
+                boolean isRevoked = storedToken == null
+                        || storedToken.getExpirationTime() == null
+                        || storedToken.getExpirationTime().getTime() == new Date(80, 1, 1).getTime();
+                if (!isRevoked && jwtService.isTokenValid(jwt, userDetails)) {
+                    UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
+                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                    usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
+                }
             }
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
+            // Malformed, expired or unknown token: continue unauthenticated, so the request gets 401/403, not 500.
+            log.debug("Rejected JWT: {}", e.getMessage());
         }
         filterChain.doFilter(request, response);
     }
