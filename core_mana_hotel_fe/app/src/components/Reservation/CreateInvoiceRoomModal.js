@@ -16,14 +16,20 @@ import Swal from "sweetalert2";
 import { useReactToPrint } from "react-to-print";
 
 function CreateInvoiceRoomModal(props) {
-  const { listQR, otherFees, listSurchage, points, listFunds } =
-    useLoaderData();
-  if (points.LIST_PROMOTION_POLICY_DETAIL.length === 0) {
-    points = {
-      ...points,
-      LIST_PROMOTION_POLICY_DETAIL: [{ limitValue: 1, policyValue: 1 }],
-    };
-  }
+  const {
+    listQR,
+    otherFees,
+    listSurchage,
+    points: loadedPoints,
+    listFunds,
+  } = useLoaderData();
+  const points =
+    loadedPoints.LIST_PROMOTION_POLICY_DETAIL.length === 0
+      ? {
+          ...loadedPoints,
+          LIST_PROMOTION_POLICY_DETAIL: [{ limitValue: 1, policyValue: 1 }],
+        }
+      : loadedPoints;
   const printQRRef = useRef();
   const reservationId = props.reservationId;
   const banks = props.banks;

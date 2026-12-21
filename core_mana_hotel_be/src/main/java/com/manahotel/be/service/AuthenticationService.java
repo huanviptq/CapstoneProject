@@ -98,10 +98,10 @@ public class AuthenticationService {
             staffRepository.save(staff);
             eventListener.sendVerificationEmail(url, staff,password);
         } else {
-            url = applicationUrl + "/resetPassword?" + passwordResetToken;
+            url = applicationUrl + "/resetPassword?token=" + passwordResetToken;
             eventListener.sendPasswordResetVerificationEmail(url, staff);
         }
-        log.info("Click the link to reset your password : ", url);
+        log.info("Password email sent to staff {}", staff.getStaffId());
         return url;
     }
     public static String generateRandomPassword(int length) {

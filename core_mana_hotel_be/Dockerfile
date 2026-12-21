@@ -1,5 +1,5 @@
-# Use the official OpenJDK 17 base image
-FROM openjdk:17-jdk-alpine
+# The openjdk images are deprecated; Eclipse Temurin is the maintained Java 17 runtime
+FROM eclipse-temurin:17-jre-alpine
 
 # Set the ARG for the JAR file
 ARG JAR_FILE=target/*.jar

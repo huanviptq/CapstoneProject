@@ -645,7 +645,7 @@ export async function action({ request }) {
 
       if (data.get("staffId") === null && data.get("userName") !== "") {
         const body = { email: data.get("email"), type: 1 };
-        const response = await axiosConfig
+        const response = await axiosPrivate
           .post("auth/password-reset-request", body)
           .then((response) => {
             console.log(response);
